@@ -39,7 +39,7 @@ spec:
               - --paa-root-cert-dir
               - /data/credentials
               - --primary-interface
-              - ethSel0.1 # VLAN 1 (Default LAN) link that talhelper makes on k8s-3; Thread border routers send their RAs here
+              - ethSel0.40 # VLAN 40 (IOT) link that talhelper makes on k8s-3; Thread border routers send their RAs here
             env:
               TZ: America/New_York
             probes:
