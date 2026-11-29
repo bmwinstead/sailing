@@ -39,6 +39,26 @@ nodes:
         mtu: 1500
         vip:
           ip: "10.20.0.2"
+        # Tagged LAN VLANs for Matter and Thread: IPv6 only, no IPv4 and no DHCP. VLAN 30 (Guest) is left out on purpose.
+        # talhelper names these links ethSel0.<vlanId>. The sysctls below and matter-server use those names.
+        vlans:
+          - vlanId: 1 # Default: Thread border routers
+          - vlanId: 10 # Trusted
+          - vlanId: 40 # IOT
+    patches:
+      - |-
+        machine:
+          sysctls:
+            # Learn the Thread mesh route (RIO, /64) from border router RAs, but take no default route from the VLANs.
+            net.ipv6.conf.ethSel0/1.accept_ra: "2"
+            net.ipv6.conf.ethSel0/1.accept_ra_rt_info_max_plen: "64"
+            net.ipv6.conf.ethSel0/1.accept_ra_defrtr: "0"
+            net.ipv6.conf.ethSel0/10.accept_ra: "2"
+            net.ipv6.conf.ethSel0/10.accept_ra_rt_info_max_plen: "64"
+            net.ipv6.conf.ethSel0/10.accept_ra_defrtr: "0"
+            net.ipv6.conf.ethSel0/40.accept_ra: "2"
+            net.ipv6.conf.ethSel0/40.accept_ra_rt_info_max_plen: "64"
+            net.ipv6.conf.ethSel0/40.accept_ra_defrtr: "0"
 
 # Global patches
 patches:
