@@ -39,6 +39,11 @@ nodes:
         mtu: 1500
         vip:
           ip: "10.20.0.2"
+    patches:
+      - |-
+        machine:
+          sysctls:
+            net.ipv6.conf.enp90s0.accept_ra_rt_info_max_plen: "64" # Thread: learn the mesh route from border router RAs (Matter)
 
 # Global patches
 patches:
