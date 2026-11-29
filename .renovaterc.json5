@@ -64,7 +64,7 @@
       automerge: true,
       automergeType: "pr",
       platformAutomerge: true,
-      minimumReleaseAge: "3 days",
+      // The 3 day minimumReleaseAge rule at the top of packageRules covers this.
     },
     {
       matchUpdateTypes: ["major"],
