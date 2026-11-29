@@ -4,6 +4,3 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./helmrepository.yaml
-  - ./secret.sops.yaml
-  - ./model.yaml
-  - ./model-qwen.yaml

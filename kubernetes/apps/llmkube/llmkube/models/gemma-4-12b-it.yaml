@@ -1,0 +1,59 @@
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: Model
+metadata:
+  name: gemma-4-12b-it
+spec:
+  # Google's official QAT w4a16 compressed-tensors checkpoint (~8 GB).
+  # vLLM auto-detects the quantization from the checkpoint, so there is no quantization field.
+  # A bare HuggingFace repo ID is resolved by vLLM at pod start (see skipModelInit below).
+  source: google/gemma-4-12B-it-qat-w4a16-ct
+  format: safetensors
+  hardware:
+    accelerator: cuda
+    gpu:
+      enabled: true
+      count: 1
+      vendor: nvidia
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: InferenceService
+metadata:
+  name: gemma-4-12b-it
+spec:
+  modelRef: gemma-4-12b-it
+  runtime: vllm
+  # Stable vLLM lacks a native Gemma 4 kernel and falls back to the Transformers
+  # backend, which mis-lays-out the w4a16 weights and crashes the Marlin GEMM kernel
+  # ("Shape mismatch ... size_k=8192"). The native gemma4 kernel only exists in nightly,
+  # so pin a specific nightly commit build (reproducible, unlike the moving :nightly tag).
+  image: vllm/vllm-openai:nightly-6fbfdd183145443274df49c09c46cd13ea27af5f
+  # vLLM downloads the weights itself, using HF_TOKEN from vllmConfig.hfTokenSecretRef.
+  skipModelInit: true
+  # Parked: the single GPU is in use by Qwen. LLMKube has no scale-to-zero, so
+  # replicas is the switch. Set to 1 (and Qwen to 0) to make Gemma the active model.
+  replicas: 0
+  resources:
+    gpu: 1
+  nodeSelector:
+    nvidia.com/gpu.family: ampere
+    nvidia.com/gpu.memory: "24576"
+  # pop-os is tainted nvidia.com/gpu=present:NoSchedule (dedicated GPU node, no
+  # Longhorn storage) to keep stateful workloads off it. GPU models must tolerate it.
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  vllmConfig:
+    # ~8 GB weights leaves ample 24 GB headroom for a large KV cache.
+    maxModelLen: 32768
+    gpuMemoryUtilization: 0.90
+    # OpenClaw agents always send a `tools` array, which vLLM rejects with 400 unless a
+    # tool-call parser is enabled. LLMKube adds --enable-auto-tool-choice with the parser.
+    toolCallParser: gemma4
+    hfTokenSecretRef:
+      name: llmkube-huggingface-secret
+      key: token
+  extraArgs:
+    # Gemma 4 chat template that ships inside the container image.
+    - --chat-template=/vllm-workspace/examples/tool_chat_template_gemma4.jinja

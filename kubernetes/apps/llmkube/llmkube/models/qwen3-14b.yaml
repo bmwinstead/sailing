@@ -1,0 +1,56 @@
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: Model
+metadata:
+  name: qwen3-14b
+spec:
+  # Official AWQ-INT4 (~9 GB). Qwen3.6 has no 14B (smallest is 27B), so this is the
+  # prior-gen Qwen3-14B. It fits the 24 GB 3090 with plenty of headroom, so it runs at
+  # full performance (CUDA graphs, long context) unlike the cramped 27B.
+  source: Qwen/Qwen3-14B-AWQ
+  format: safetensors
+  hardware:
+    accelerator: cuda
+    gpu:
+      enabled: true
+      count: 1
+      vendor: nvidia
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: InferenceService
+metadata:
+  name: qwen3-14b
+spec:
+  modelRef: qwen3-14b
+  runtime: vllm
+  image: vllm/vllm-openai:v0.34.0
+  skipModelInit: true
+  # Parked, like Gemma. Only one of the two models fits on the single GPU at a time.
+  replicas: 0
+  resources:
+    gpu: 1
+  nodeSelector:
+    nvidia.com/gpu.family: ampere
+    nvidia.com/gpu.memory: "24576"
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  vllmConfig:
+    # 128K context. Qwen3 is natively 32K, so YaRN rope scaling (factor 4, see extraArgs)
+    # extends it. fp8 KV cache halves per-token KV memory so the ~10 GB cache + ~9 GB
+    # weights fit the 24 GB card. Tradeoff: YaRN slightly dulls short-context quality, and
+    # a full 128K request monopolizes the KV pool (low concurrency while one is in flight).
+    maxModelLen: 131072
+    kvCacheDtype: fp8
+    gpuMemoryUtilization: 0.95
+    # Tool calling for OpenClaw agents. Qwen3 dense uses the hermes parser;
+    # the reasoning parser keeps <think> output out of content.
+    toolCallParser: hermes
+    reasoningParser: qwen3
+    hfTokenSecretRef:
+      name: llmkube-huggingface-secret
+      key: token
+  extraArgs:
+    # YaRN rope scaling via --hf-overrides (vLLM dropped the standalone --rope-scaling flag).
+    - '--hf-overrides={"rope_scaling":{"rope_type":"yarn","factor":4.0,"original_max_position_embeddings":32768}}'

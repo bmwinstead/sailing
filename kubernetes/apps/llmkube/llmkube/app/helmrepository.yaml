@@ -2,7 +2,7 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
-  name: kubeai
+  name: llmkube
 spec:
   interval: 1h
-  url: https://www.kubeai.org
+  url: https://defilantech.github.io/LLMKube

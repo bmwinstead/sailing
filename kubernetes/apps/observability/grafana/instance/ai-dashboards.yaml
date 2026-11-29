@@ -1,11 +1,11 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
 # vLLM serving metrics (throughput, TTFT, request latency, KV-cache utilization,
-# running vs waiting). KubeAI's purpose-built dashboard, tailored to its metric labels.
+# running vs waiting). LLMKube's vLLM dashboard, shipped in its Helm chart.
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
 metadata:
-  name: kubeai-vllm
+  name: llmkube-vllm
 spec:
   allowCrossNamespaceImport: true
   instanceSelector:
@@ -15,7 +15,7 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  url: https://raw.githubusercontent.com/kubeai-project/kubeai/main/examples/observability/vllm-grafana-dashboard.json
+  url: https://raw.githubusercontent.com/defilantech/LLMKube/llmkube-0.10.19/charts/llmkube/dashboards/vllm-dashboard.json
   resyncPeriod: 30m
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json

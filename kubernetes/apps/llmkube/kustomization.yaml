@@ -1,11 +1,11 @@
 ---
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: kubeai
+namespace: llmkube
 
 components:
   - ../../components/sops
 
 resources:
   - ./namespace.yaml
-  - ./kubeai/ks.yaml
+  - ./llmkube/ks.yaml
