@@ -46,6 +46,16 @@
       ignoreTests: true,
     },
     {
+      description: "Auto-merge container and chart patch updates. Skip Jellyfin, Longhorn, Cilium, and Talos; a person handles those.",
+      matchDatasources: ["docker", "helm"],
+      matchUpdateTypes: ["patch"],
+      matchPackageNames: ["!/jellyfin/", "!/longhorn/", "!/cilium/", "!/siderolabs/"],
+      automerge: true,
+      automergeType: "pr",
+      platformAutomerge: true,
+      minimumReleaseAge: "3 days",
+    },
+    {
       matchUpdateTypes: ["major"],
       addLabels: ["type/major"],
     },
