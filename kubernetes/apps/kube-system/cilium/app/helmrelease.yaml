@@ -14,6 +14,11 @@ spec:
       masquerade: true
       # Ref: https://github.com/siderolabs/talos/issues/10002
       hostLegacyRouting: true
+      # Tagged VLANs that k8s-3 has sub-interfaces for. VLAN 30 (Guest) stays dropped.
+      vlanBypass:
+        - 1
+        - 10
+        - 40
     bgpControlPlane:
       enabled: true
     cni:
