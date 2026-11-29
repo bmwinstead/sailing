@@ -38,6 +38,8 @@ spec:
               - /data
               - --paa-root-cert-dir
               - /data/credentials
+              - --primary-interface
+              - enp90s0 # the only NIC that is up on k8s-3; the server picked the down enp87s0
             env:
               TZ: America/New_York
             probes:
@@ -78,6 +80,9 @@ spec:
                 memory: 128Mi
               limits:
                 memory: 512Mi
+    defaultPodOptions:
+      nodeSelector:
+        kubernetes.io/hostname: k8s-3 # --primary-interface names this node's NIC
     service:
       app:
         ports:
