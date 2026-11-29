@@ -29,3 +29,4 @@ resources:
   - ./stalwart/config/ks.yaml
   - ./mosquitto/ks.yaml
   - ./zwave-js-ui/ks.yaml
+  - ./matter-server/ks.yaml
