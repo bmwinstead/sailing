@@ -14,9 +14,10 @@ spec:
       masquerade: true
       # Ref: https://github.com/siderolabs/talos/issues/10002
       hostLegacyRouting: true
-      # Tagged VLAN that k8s-3 has a sub-interface for (IOT). All other VLANs stay dropped.
+      # Tagged VLAN that k8s-3 has a sub-interface for (IOT and IoT Trusted). All other VLANs stay dropped.
       vlanBypass:
         - 40
+        - 50
     bgpControlPlane:
       enabled: true
     cni:
