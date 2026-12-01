@@ -4,7 +4,9 @@ kind: Terraform
 metadata:
   name: cloudflare
 spec:
-  interval: 1h
+  # Offset from buildkite (47m) and Renovate (60m) so the jobs do not start together.
+  # 47, 53 and 60 share no common factor, so the start times rarely line up.
+  interval: 53m
   path: ./cloudflare
   sourceRef:
     kind: GitRepository
