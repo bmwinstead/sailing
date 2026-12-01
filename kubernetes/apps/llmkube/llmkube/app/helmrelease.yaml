@@ -1,0 +1,25 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: llmkube
+spec:
+  chart:
+    spec:
+      chart: llmkube
+      version: 0.10.19
+      sourceRef:
+        kind: HelmRepository
+        name: llmkube
+  interval: 1h
+  values:
+    prometheus:
+      # Scrape vLLM's /metrics. The PodMonitor is converted to a VMPodScrape by the
+      # VictoriaMetrics operator, which watches all namespaces.
+      inferencePodMonitor:
+        enabled: true
+
+    # Both models download their weights inside the vLLM container (skipModelInit),
+    # so the chart's 100Gi shared model cache PVC would stay empty.
+    modelCache:
+      enabled: false
