@@ -124,13 +124,14 @@ spec:
       cache:
         type: emptyDir
         medium: Memory
-        sizeLimit: 1Gi
+        # Jellyfin needs at least 2GiB free on /cache at start, and a memory volume reports its sizeLimit as free space.
+        sizeLimit: 4Gi
         globalMounts:
           - path: /cache
       tmp:
         type: emptyDir
         medium: Memory
-        sizeLimit: 1Gi
+        sizeLimit: 4Gi
         globalMounts:
           - path: /tmp
       tv:
