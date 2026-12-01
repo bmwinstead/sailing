@@ -122,12 +122,14 @@ spec:
           - path: /transcode
       cache:
         type: emptyDir
-        sizeLimit: 2Gi
+        medium: Memory
+        sizeLimit: 1Gi
         globalMounts:
           - path: /cache
       tmp:
         type: emptyDir
-        sizeLimit: 2Gi
+        medium: Memory
+        sizeLimit: 1Gi
         globalMounts:
           - path: /tmp
       tv:
