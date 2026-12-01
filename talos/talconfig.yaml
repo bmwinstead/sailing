@@ -39,10 +39,12 @@ nodes:
         mtu: 1500
         vip:
           ip: "10.20.0.2"
-        # IOT VLAN for Matter and Thread: IPv6 only, no IPv4 and no DHCP. The node stays off Default (trusted) and Guest.
-        # talhelper names this link ethSel0.40. The sysctls below and matter-server use that name.
+        # IOT (40) and IoT Trusted (50) VLANs for Matter and Thread: IPv6 only, no IPv4 and no DHCP. The node stays off Default (trusted) and Guest.
+        # talhelper names these links ethSel0.40 and ethSel0.50. The sysctls below use those names. matter-server uses ethSel0.40.
         vlans:
           - vlanId: 40 # IOT: Thread border routers
+          # IoT Trusted: Thread border routers. IPv6 only, no IPv4 and no DHCP.
+          - vlanId: 50
     patches:
       - |-
         machine:
@@ -51,6 +53,9 @@ nodes:
             net.ipv6.conf.ethSel0/40.accept_ra: "2"
             net.ipv6.conf.ethSel0/40.accept_ra_rt_info_max_plen: "64"
             net.ipv6.conf.ethSel0/40.accept_ra_defrtr: "0"
+            net.ipv6.conf.ethSel0/50.accept_ra: "2"
+            net.ipv6.conf.ethSel0/50.accept_ra_rt_info_max_plen: "64"
+            net.ipv6.conf.ethSel0/50.accept_ra_defrtr: "0"
 
 # Global patches
 patches:
