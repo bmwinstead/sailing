@@ -107,15 +107,27 @@ spec:
       config:
         existingClaim: jellyfin-longhorn
       transcode:
-        type: emptyDir
+        type: custom
+        volumeSpec:
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - "ReadWriteOnce"
+                storageClassName: longhorn
+                resources:
+                  requests:
+                    storage: 50Gi
         globalMounts:
           - path: /transcode
       cache:
         type: emptyDir
+        sizeLimit: 2Gi
         globalMounts:
           - path: /cache
       tmp:
         type: emptyDir
+        sizeLimit: 2Gi
         globalMounts:
           - path: /tmp
       tv:
