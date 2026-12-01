@@ -18,7 +18,8 @@ spec:
     requests:
       cpu: 100m
       memory: 128Mi
-  schedule: "0 * * * *"
+  # Start at minute 12 so Renovate does not start with the tofu jobs (47m and 53m intervals).
+  schedule: "12 * * * *"
   githubAppReference:
     secretName: github-app-credentials
     appIdSecretKey: APP_ID
