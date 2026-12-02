@@ -92,10 +92,10 @@ spec:
           gethomepage.dev/description: Music player for the HomePods
           gethomepage.dev/group: Media
           gethomepage.dev/icon: music-assistant
-          gethomepage.dev/href: "https://music.${SECRET_DOMAIN}"
+          gethomepage.dev/href: "https://audio.${SECRET_DOMAIN}"
           gethomepage.dev/siteMonitor: "http://music-assistant.default.svc.cluster.local:8095"
         hostnames:
-          - "music.${SECRET_DOMAIN}"
+          - "audio.${SECRET_DOMAIN}"
         parentRefs:
           - name: envoy-internal
             namespace: network
