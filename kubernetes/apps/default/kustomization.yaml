@@ -31,3 +31,4 @@ resources:
   - ./zwave-js-ui/ks.yaml
   - ./matter-server/ks.yaml
   - ./miru/ks.yaml
+  - ./wyoming-whisper/ks.yaml
