@@ -41,6 +41,14 @@ spec:
     server:
       enable_gzip: "true"
       root_url: https://grafana.winstead.io
+  persistentVolumeClaim:
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      storageClassName: longhorn
+      resources:
+        requests:
+          storage: 2Gi
   deployment:
     spec:
       strategy:
@@ -72,6 +80,8 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           volumes:
             - name: grafana-data
+              persistentVolumeClaim:
+                claimName: grafana-pvc
   httpRoute:
     spec:
       hostnames:
