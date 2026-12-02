@@ -3,6 +3,7 @@ machine:
   kubelet:
     extraConfig:
       serializeImagePulls: false
+      maxPods: 150 # default 110 was full on k8s-3. Each node gets a /24 pod CIDR, so stay under about 250.
     nodeIP:
       validSubnets:
         - 10.20.0.0/16
