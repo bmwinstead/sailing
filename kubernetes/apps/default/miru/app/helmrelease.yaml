@@ -15,6 +15,21 @@ spec:
     existingSecret: miru-secret
     server:
       trustProxyHeaders: true
+    auth:
+      # Local login stays on as a recovery path.
+      mode: local
+      allowLocalLogin: true
+      oidc:
+        enabled: true
+        issuerUrl: https://id.${SECRET_DOMAIN}
+        redirectUri: https://miru.${SECRET_DOMAIN}/api/v1/auth/oidc/callback
+        displayName: Pocket ID
+        adminGroups: admins
+        userGroups: admins,family
+    # OIDC_CLIENT_ID and OIDC_CLIENT_SECRET come from the Secret that the Pocket ID operator writes.
+    extraEnvFrom:
+      - secretRef:
+          name: miru-oidc
     persistence:
       storageClassName: longhorn
       size: 2Gi
