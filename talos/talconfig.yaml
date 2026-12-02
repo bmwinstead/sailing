@@ -39,12 +39,16 @@ nodes:
         mtu: 1500
         vip:
           ip: "10.20.0.2"
-        # IOT (40) and IoT Trusted (50) VLANs for Matter and Thread: IPv6 only, no IPv4 and no DHCP. The node stays off Default (trusted) and Guest.
+        # IOT (40) and IoT Trusted (50) VLANs for Matter and Thread. VLAN 40 is IPv6 only. VLAN 50 also has a static IPv4 address. The node stays off Default (trusted) and Guest.
         # talhelper names these links ethSel0.40 and ethSel0.50. The sysctls below use those names. matter-server uses ethSel0.40.
         vlans:
           - vlanId: 40 # IOT: Thread border routers
-          # IoT Trusted: Thread border routers. IPv6 only, no IPv4 and no DHCP.
+          # IoT Trusted: Thread border routers and HomePods. Static IPv4 for AirPlay: cliairplay cannot use IPv6.
+          # 192.168.50.5 is outside the UniFi DHCP pool (.6-.254). No gateway: the node keeps its default route on the cluster VLAN.
           - vlanId: 50
+            dhcp: false
+            addresses:
+              - "192.168.50.5/24"
     patches:
       - |-
         machine:
