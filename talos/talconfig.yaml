@@ -60,6 +60,9 @@ nodes:
             net.ipv6.conf.ethSel0/50.accept_ra: "2"
             net.ipv6.conf.ethSel0/50.accept_ra_rt_info_max_plen: "64"
             net.ipv6.conf.ethSel0/50.accept_ra_defrtr: "0"
+            # Default IPv6 route from the Kubernetes VLAN (enp90s0). The node forwards packets, so Linux ignores RAs unless accept_ra is 2.
+            # Needs IPv6 turned on for the Kubernetes network in UniFi. Without it, no RA comes and nothing changes.
+            net.ipv6.conf.enp90s0.accept_ra: "2"
 
 # Global patches
 patches:
