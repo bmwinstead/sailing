@@ -73,9 +73,134 @@ data:
             unit_of_measurement: h
             state_class: total_increasing
             state: "{{ state_attr('sensor.projector_status', 'light_hours') }}"
+      # One switch per home theater activity. The Unfolded Circle remote calls these.
+      - switch:
+          - name: Theater PS5
+            unique_id: theater_ps5
+            state: "{{ is_state('input_select.home_theater_activity', 'ps5') }}"
+            turn_on:
+              - action: script.home_theater_activity
+                data: {activity: ps5}
+            turn_off:
+              # A late off for an old activity must not stop the new one.
+              - condition: state
+                entity_id: input_select.home_theater_activity
+                state: ps5
+              - action: script.home_theater_activity
+                data: {activity: "off"}
+          - name: Theater TV
+            unique_id: theater_tv
+            state: "{{ is_state('input_select.home_theater_activity', 'tv') }}"
+            turn_on:
+              - action: script.home_theater_activity
+                data: {activity: tv}
+            turn_off:
+              - condition: state
+                entity_id: input_select.home_theater_activity
+                state: tv
+              - action: script.home_theater_activity
+                data: {activity: "off"}
+          - name: Theater PC
+            unique_id: theater_pc
+            state: "{{ is_state('input_select.home_theater_activity', 'pc') }}"
+            turn_on:
+              - action: script.home_theater_activity
+                data: {activity: pc}
+            turn_off:
+              - condition: state
+                entity_id: input_select.home_theater_activity
+                state: pc
+              - action: script.home_theater_activity
+                data: {activity: "off"}
+
+    # The active home theater activity. It has no initial value, so HA restores it after a restart.
+    # Quote "off": YAML reads a bare off as false.
+    input_select:
+      home_theater_activity:
+        name: Home theater activity
+        icon: mdi:theater
+        options: ["off", ps5, tv, pc]
 
     automation: !include automations.yaml
-    script: !include scripts.yaml
+    # The "ui" label keeps the scripts that you edit in the Home Assistant UI.
+    # A plain script: key cannot sit beside the !include, so the inline scripts use "manual".
+    script ui: !include scripts.yaml
+    script manual:
+      home_theater_activity:
+        alias: Home theater activity
+        icon: mdi:theater
+        mode: restart # a new activity stops the one that still waits for the projector
+        fields:
+          activity:
+            name: Activity
+            required: true
+            selector:
+              select:
+                options: ["off", ps5, tv, pc]
+        sequence:
+          - variables:
+              # One row per activity. The projector keeps its input and aspect.
+              # The Denon remembers its sound mode for each input. Press the PS5 button yourself.
+              # Lights are TBD: add one optional "scene" field per row later.
+              profiles:
+                ps5: {source: Game, picture: game}
+                tv: {source: DVD, picture: cinema_film1}
+                pc: {source: Media Player, picture: game}
+          - choose:
+              - conditions: "{{ activity == 'off' }}"
+                sequence:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id:
+                        - switch.projector
+                        - media_player.home_theater_denon_avr_x3400h_2
+                        - media_player.home_theater_home_theater
+                  - action: input_select.select_option
+                    target:
+                      entity_id: input_select.home_theater_activity
+                    data: {option: "off"}
+              - conditions: "{{ activity in profiles }}"
+                sequence:
+                  # The remote reads the state, so set it first.
+                  - action: input_select.select_option
+                    target:
+                      entity_id: input_select.home_theater_activity
+                    data: {option: "{{ activity }}"}
+                  - action: homeassistant.turn_on
+                    target:
+                      entity_id:
+                        - switch.projector
+                        - media_player.home_theater_denon_avr_x3400h_2
+                  # The Denon ignores a source change while it starts up.
+                  - wait_template: "{{ is_state('media_player.home_theater_denon_avr_x3400h_2', 'on') }}"
+                    timeout: {seconds: 30}
+                    continue_on_timeout: true
+                  - action: media_player.select_source
+                    target:
+                      entity_id: media_player.home_theater_denon_avr_x3400h_2
+                    data: {source: "{{ profiles[activity].source }}"}
+                  # The projector selects work only when it is on. The status sensor polls every 30 s.
+                  - wait_template: "{{ is_state('sensor.projector_status', 'on') }}"
+                    timeout: {minutes: 3}
+                    continue_on_timeout: true
+                  # On a timeout, do not claim an activity that failed.
+                  - if: "{{ not wait.completed }}"
+                    then:
+                      - action: input_select.select_option
+                        target:
+                          entity_id: input_select.home_theater_activity
+                        data: {option: "off"}
+                      - stop: The projector did not turn on
+                        error: true
+                  - action: select.select_option
+                    target:
+                      entity_id: select.projector_picture_mode
+                    data: {option: "{{ profiles[activity].picture }}"}
+                  - if: "{{ activity == 'tv' }}"
+                    then:
+                      - action: media_player.turn_on
+                        target:
+                          entity_id: media_player.home_theater_home_theater
     scene: !include scenes.yaml
 
     lovelace:
