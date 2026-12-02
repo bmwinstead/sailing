@@ -22,12 +22,7 @@ area/mise:
 area/renovate:
   - changed-files:
       - any-glob-to-any-file:
-          - .renovate/**/*
           - .renovaterc.json5
-area/scripts:
-  - changed-files:
-      - any-glob-to-any-file:
-          - scripts/**/*
 area/talos:
   - changed-files:
       - any-glob-to-any-file:
@@ -37,7 +32,3 @@ area/justfile:
       - any-glob-to-any-file:
           - justfile
           - '**/*.just'
-area/templates:
-  - changed-files:
-      - any-glob-to-any-file:
-          - template/**/*
