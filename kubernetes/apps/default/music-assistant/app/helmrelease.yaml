@@ -22,11 +22,13 @@ spec:
           hostNetwork: true
           dnsPolicy: ClusterFirstWithHostNet
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
+            # Root with only NET_BIND_SERVICE: the AirPlay PTP daemon must bind UDP 319 and 320. A non-root user cannot, even with the capability.
+            # Root has no DAC_OVERRIDE, so Always makes the files in /data group-writable at every start.
+            runAsNonRoot: false
+            runAsUser: 0
             runAsGroup: 1000
             fsGroup: 1000
-            fsGroupChangePolicy: OnRootMismatch
+            fsGroupChangePolicy: Always
             seccompProfile:
               type: RuntimeDefault
         containers:
@@ -67,7 +69,7 @@ spec:
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
-              capabilities: {drop: ["ALL"]}
+              capabilities: {drop: ["ALL"], add: ["NET_BIND_SERVICE"]}
             resources:
               requests:
                 cpu: 100m
