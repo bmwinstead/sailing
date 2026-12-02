@@ -1,0 +1,77 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: wyoming-whisper
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: wyoming-whisper
+  interval: 1h
+  values:
+    controllers:
+      wyoming-whisper:
+        replicas: 1
+        strategy: Recreate # the cluster has one GPU: the old pod must release it before the new pod starts
+        pod:
+          runtimeClassName: nvidia
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Equal
+              value: present
+              effect: NoSchedule
+        containers:
+          app:
+            image:
+              repository: ghcr.io/linuxserver/faster-whisper
+              tag: gpu-v3.9.1-ls79@sha256:724b3588a08d747c201e6a6a6e65843c777ec0ab64cad4aa3ba1a7f8dc5b8871
+            env:
+              TZ: America/New_York
+              WHISPER_MODEL: large-v3-turbo
+              WHISPER_LANG: en
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 10300
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                <<: *probe
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                <<: *probe
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+                  failureThreshold: 90 # 15 minutes: the model downloads on every pod start
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+                nvidia.com/gpu: 1 # one GPU, no time-slicing: this pod holds the whole card, so LLMKube models (parked at replicas 0) cannot start while it runs
+    defaultPodOptions:
+      nodeSelector:
+        kubernetes.io/hostname: pop-os # the only node with a GPU
+    service:
+      app:
+        ports:
+          wyoming:
+            port: *port # Wyoming protocol for Home Assistant, ClusterIP only
+    persistence:
+      config:
+        type: emptyDir # pop-os has no Longhorn storage, so the model downloads again after a pod restart
+        globalMounts:
+          - path: /config
