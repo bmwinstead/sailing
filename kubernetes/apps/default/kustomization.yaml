@@ -30,3 +30,4 @@ resources:
   - ./mosquitto/ks.yaml
   - ./zwave-js-ui/ks.yaml
   - ./matter-server/ks.yaml
+  - ./miru/ks.yaml
