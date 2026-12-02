@@ -60,6 +60,8 @@ nodes:
             net.ipv6.conf.ethSel0/50.accept_ra: "2"
             net.ipv6.conf.ethSel0/50.accept_ra_rt_info_max_plen: "64"
             net.ipv6.conf.ethSel0/50.accept_ra_defrtr: "0"
+            # Music Assistant (uid 1000, no new privileges) must bind UDP 319 and 320 for AirPlay PTP timing. A capability does not work with no_new_privs.
+            net.ipv4.ip_unprivileged_port_start: "0"
 
 # Global patches
 patches:
