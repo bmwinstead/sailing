@@ -16,7 +16,7 @@ spec:
       name: music-assistant-oidc
     clientSecret:
       name: music-assistant-oidc
-    redirectURL: https://music.${SECRET_DOMAIN}/oauth2/callback
+    redirectURL: https://audio.${SECRET_DOMAIN}/oauth2/callback
     logoutPath: /logout
     scopes:
       - openid

@@ -6,7 +6,7 @@ metadata:
   name: music-assistant
 spec:
   callbackUrls:
-    - https://music.${SECRET_DOMAIN}/oauth2/callback
+    - https://audio.${SECRET_DOMAIN}/oauth2/callback
   allowedUserGroups:
     - name: admins
       namespace: auth
