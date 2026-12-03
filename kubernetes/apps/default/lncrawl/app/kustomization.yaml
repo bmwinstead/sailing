@@ -6,8 +6,7 @@ resources:
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./sync-helmrelease.yaml
-  # TODO: add ./secret.sops.yaml here after you create it. See the pull request for the steps.
-  # Until then the sync Job pods stay in CreateContainerConfigError. Nothing else breaks.
+  - ./secret.sops.yaml
 configMapGenerator:
   - name: lncrawl-royalroad
     files:
