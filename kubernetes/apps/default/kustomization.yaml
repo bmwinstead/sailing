@@ -20,6 +20,7 @@ resources:
   - ./qbittorrent/ks.yaml
   - ./qui/ks.yaml
   - ./bindery/ks.yaml
+  - ./lncrawl/ks.yaml
   - ./bookorbit/ks.yaml
   - ./donetick/ks.yaml
   - ./home-assistant/ks.yaml
