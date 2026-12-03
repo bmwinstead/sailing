@@ -13,6 +13,8 @@ spec:
     controllers:
       lncrawl:
         strategy: Recreate # RWO volume: stop the old pod before the new one mounts it
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
@@ -111,3 +113,11 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      # Patched Royal Road crawler: uses the volumes the author made. Drop it when the fork image ships.
+      royalroad:
+        type: configMap
+        name: lncrawl-royalroad
+        globalMounts:
+          - path: /app/sources/en/r/royalroad.py
+            subPath: royalroad.py
+            readOnly: true

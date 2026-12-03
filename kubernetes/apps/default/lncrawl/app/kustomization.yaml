@@ -5,3 +5,10 @@ resources:
   - ./config-pvc.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
+configMapGenerator:
+  - name: lncrawl-royalroad
+    files:
+      - royalroad.py=./royalroad.py
+    options:
+      # The HelmRelease mounts the ConfigMap by name, and kustomize cannot rewrite names inside Helm values.
+      disableNameSuffixHash: true
