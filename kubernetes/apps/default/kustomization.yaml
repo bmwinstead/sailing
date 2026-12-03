@@ -19,7 +19,6 @@ resources:
   - ./sabnzbd/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./qui/ks.yaml
-  - ./audiobookshelf/ks.yaml
   - ./bindery/ks.yaml
   - ./bookorbit/ks.yaml
   - ./donetick/ks.yaml
