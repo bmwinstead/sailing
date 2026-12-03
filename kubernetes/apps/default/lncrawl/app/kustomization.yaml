@@ -5,6 +5,9 @@ resources:
   - ./config-pvc.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
+  - ./sync-helmrelease.yaml
+  # TODO: add ./secret.sops.yaml here after you create it. See the pull request for the steps.
+  # Until then the sync Job pods stay in CreateContainerConfigError. Nothing else breaks.
 configMapGenerator:
   - name: lncrawl-royalroad
     files:
@@ -12,3 +15,11 @@ configMapGenerator:
     options:
       # The HelmRelease mounts the ConfigMap by name, and kustomize cannot rewrite names inside Helm values.
       disableNameSuffixHash: true
+  - name: lncrawl-sync-script
+    files:
+      - sync.sh=./sync.sh
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # Flux must not replace the ${...} expansions of the script.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
