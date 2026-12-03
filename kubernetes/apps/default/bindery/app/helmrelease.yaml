@@ -33,6 +33,8 @@ spec:
               BINDERY_DOWNLOAD_DIR: /downloads
               # Envoy ends TLS and Bindery cannot see it. "always" makes the OIDC flow cookie use the __Host- prefix.
               BINDERY_COOKIE_SECURE: always
+              # Pocket ID resolves to the internal gateway (10.20.0.3). Allow a private issuer for the OIDC discovery check.
+              BINDERY_ALLOW_LAN_OIDC: "true"
               BINDERY_OIDC_REDIRECT_BASE_URL: https://bindery.${SECRET_DOMAIN}
               BINDERY_OIDC_POCKET_ID_ISSUER: https://id.${SECRET_DOMAIN}
               BINDERY_OIDC_POCKET_ID_CLIENT_SECRET:
