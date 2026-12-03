@@ -1,0 +1,37 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: bookorbit-db
+spec:
+  instances: 2
+  # The minimal image has no pgvector. The extension image below adds it through a Kubernetes image volume.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:84dec7a9ef8f378ce785742f66dd5659ebcae8674c062298e74d8d3672dfebab
+  enableSuperuserAccess: false
+  postgresql:
+    extensions:
+      - name: pgvector
+        image:
+          reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-18-trixie@sha256:839782c9574f3a4a637beefeb8a02ae15e2ca5172e28e22ebeed156b3217f3fa
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: bookorbit-db-backups
+        serverName: bookorbit-db
+  bootstrap:
+    initdb:
+      database: bookorbit
+      owner: bookorbit
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+  storage:
+    size: 5Gi
+    storageClass: longhorn
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

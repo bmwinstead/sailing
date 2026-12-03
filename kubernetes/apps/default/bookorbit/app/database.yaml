@@ -1,0 +1,19 @@
+---
+# BookOrbit runs CREATE EXTENSION IF NOT EXISTS for these four at startup (server/src/scripts/postgres-extensions.ts).
+# The app user is not a superuser. This resource creates them first, so the app finds them in place.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: bookorbit-db
+spec:
+  name: bookorbit
+  owner: bookorbit
+  cluster:
+    name: bookorbit-db
+  extensions:
+    - name: uuid-ossp
+    - name: pg_trgm
+    - name: unaccent
+    - name: vector
+      # Must match the pgvector version in the extension image of the Cluster.
+      version: "0.8.7"
