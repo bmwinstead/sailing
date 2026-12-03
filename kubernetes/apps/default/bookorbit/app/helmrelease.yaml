@@ -25,6 +25,8 @@ spec:
               TZ: America/New_York
               PORT: &port 3000
               APP_URL: https://books.${SECRET_DOMAIN}
+              # Pocket ID resolves to the internal gateway (10.20.0.3). BookOrbit blocks private issuers by default.
+              OIDC_ALLOW_LOCAL_ISSUERS: "true"
               # The entrypoint starts as root, fixes ownership of /data, then drops to this user.
               PUID: "1000"
               PGID: "1000"
