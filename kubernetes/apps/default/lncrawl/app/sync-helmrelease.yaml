@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# Copies the EPUBs of the lncrawl library "sync" to /books/novels on the media-books share.
-# BookOrbit reads that folder. lncrawl itself has no output folder setting.
+# Copies EPUBs of the lncrawl libraries "complete" and "in-progress" to /books/novels on the media-books share.
+# BookOrbit reads those folders. lncrawl itself has no output folder setting.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -34,9 +34,11 @@ spec:
             env:
               TZ: America/New_York
               LNCRAWL_URL: http://lncrawl.default.svc.cluster.local:8181
-              LIBRARY_NAME: sync
-              # A sibling of the Bindery roots /books/ebooks and /books/audiobooks. Roots must not nest.
-              OUT_DIR: /books/novels
+              COMPLETE_LIBRARY: complete
+              INPROGRESS_LIBRARY: in-progress
+              # Siblings of the Bindery roots /books/ebooks and /books/audiobooks. Roots must not nest.
+              COMPLETE_DIR: /books/novels/complete
+              INPROGRESS_DIR: /books/novels/in-progress
               LNCRAWL_EMAIL:
                 valueFrom:
                   secretKeyRef:
