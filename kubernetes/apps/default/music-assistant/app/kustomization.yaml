@@ -4,6 +4,4 @@ kind: Kustomization
 resources:
   - ./config-pvc.yaml
   - ./helmrelease.yaml
-  - ./oidcclient.yaml
   - ./ocirepository.yaml
-  - ./securitypolicy.yaml
