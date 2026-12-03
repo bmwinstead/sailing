@@ -26,7 +26,7 @@ spec:
               # Sanity checks only. The pod securityContext sets the real user.
               BINDERY_PUID: "1000"
               BINDERY_PGID: "1000"
-              # Two sibling folders. The 15 old Audiobookshelf books sit at the share root until Audiobookshelf is removed. Then Bryan moves them into audiobooks/.
+              # Two sibling folders on media-books. They must not nest.
               BINDERY_AUDIOBOOK_DIR: /books/audiobooks
               BINDERY_LIBRARY_DIR: /books/ebooks
               # The download clients mount media-downloads at /downloads, so reported paths match.
