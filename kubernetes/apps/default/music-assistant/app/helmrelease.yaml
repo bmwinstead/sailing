@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/music-assistant/server
-              tag: 2.10.14@sha256:7a2c25e78ed47ee2752c6b6e0667e561f9c40195dd1f017d0adf20dedb7ad8e0
+              tag: 2.11.0b14@sha256:cb3e372e755d3faf488698f9ba5c06818e5e45557d0688920a79bedf52faa9f4
             env:
               TZ: America/New_York
             probes:
