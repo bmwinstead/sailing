@@ -5,5 +5,3 @@ resources:
   - ./config-pvc.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
-  - ./oidcclient.yaml
-  - ./securitypolicy.yaml
