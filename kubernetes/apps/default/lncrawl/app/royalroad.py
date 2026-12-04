@@ -10,10 +10,17 @@ logger = logging.getLogger(__name__)
 search_url = "https://www.royalroad.com/fictions/search?keyword=%s"
 
 # Royal Road fiction ID (the number after /fiction/) -> volume strategy. The default is "author".
-# "author": use the volumes of the author, or the table rows if the page has none.
+# "author": use the volumes of the author. A page with no author volumes becomes one volume.
+#   The table rows (volumes of 100) are only for a page script with no chapters or bad data.
+# "single": all chapters in one volume. Use it when the author volumes are wrong or not wanted.
 # "title_marker": a chapter title with "(Book N Starts Here)" starts book N.
 # "arc": one volume for each run of chapters with the same arc name, "Chapter N: <arc> (n)".
 VOLUME_STRATEGIES = {
+    21220: "single",  # Mother of Learning: the author has no volumes
+    26675: "single",  # A Journey of Black and Red: the author has no volumes
+    # The Bee Dungeon: the author volumes are stubbed books and notes compendiums.
+    # The live chapters have no volume.
+    74983: "single",
     139212: "arc",  # The Hundred Reigns: one volume for each story arc
     160377: "title_marker",  # The Gift of Loot: titles mark the books
 }
@@ -110,6 +117,8 @@ class RoyalRoadCrawler(LegacyCrawler):
                 grouped = self._volumes_from_title_marker(chapters)
             elif strategy == "arc":
                 grouped = self._volumes_from_arc(chapters)
+            elif strategy == "single":
+                grouped = self._volumes_from_single(chapters)
             else:
                 grouped = self._volumes_from_author(self._script_array(soup, "volumes"), chapters)
             if not grouped:
@@ -134,9 +143,14 @@ class RoyalRoadCrawler(LegacyCrawler):
 
     @staticmethod
     def _volumes_from_author(raw_volumes, chapters):
-        """Use the volumes of the author. Chapters with no known volume go to a last volume."""
-        if not raw_volumes:
+        """Use the volumes of the author. Chapters with no known volume go to a last volume.
+
+        No author volumes (an empty list) gives one volume. A missing or bad list gives None.
+        """
+        if raw_volumes is None:
             return None
+        if not raw_volumes:
+            return RoyalRoadCrawler._volumes_from_single(chapters)
         ordered = sorted(raw_volumes, key=lambda v: v["order"])
         volume_ids = {v["id"]: index for index, v in enumerate(ordered, 1)}
         titles = [v.get("title") or "" for v in ordered]
@@ -145,6 +159,11 @@ class RoyalRoadCrawler(LegacyCrawler):
             titles.append(UNGROUPED_TITLE)
             numbers = [n or len(titles) for n in numbers]
         return titles, numbers
+
+    @staticmethod
+    def _volumes_from_single(chapters):
+        """Put every chapter in one volume."""
+        return ["Volume 1"], [1] * len(chapters)
 
     @staticmethod
     def _volumes_from_title_marker(chapters):
