@@ -113,7 +113,7 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
-      # Patched Royal Road crawler: uses the volumes the author made. Drop it when the fork image ships.
+      # Patched Royal Road crawler: uses a volume strategy for each fiction. Drop it when the fork image ships.
       royalroad:
         type: configMap
         name: lncrawl-royalroad

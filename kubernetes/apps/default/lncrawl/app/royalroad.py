@@ -12,11 +12,14 @@ search_url = "https://www.royalroad.com/fictions/search?keyword=%s"
 # Royal Road fiction ID (the number after /fiction/) -> volume strategy. The default is "author".
 # "author": use the volumes of the author, or the table rows if the page has none.
 # "title_marker": a chapter title with "(Book N Starts Here)" starts book N.
+# "arc": one volume for each run of chapters with the same arc name, "Chapter N: <arc> (n)".
 VOLUME_STRATEGIES = {
+    139212: "arc",  # The Hundred Reigns: one volume for each story arc
     160377: "title_marker",  # The Gift of Loot: titles mark the books
 }
 UNGROUPED_TITLE = "Ungrouped chapters"
 BOOK_MARKER = re.compile(r"\(\s*book\s+(\d+)\s+starts?\s+here\s*\)", re.IGNORECASE)
+ARC_TITLE = re.compile(r"^(?:Chapter\s+\d+\s*:\s*)?(.*?)\s*(\(\d+\))?$", re.DOTALL)
 
 
 class RoyalRoadCrawler(LegacyCrawler):
@@ -105,6 +108,8 @@ class RoyalRoadCrawler(LegacyCrawler):
             chapters = sorted(raw_chapters, key=lambda c: c["order"])
             if strategy == "title_marker":
                 grouped = self._volumes_from_title_marker(chapters)
+            elif strategy == "arc":
+                grouped = self._volumes_from_arc(chapters)
             else:
                 grouped = self._volumes_from_author(self._script_array(soup, "volumes"), chapters)
             if not grouped:
@@ -157,6 +162,24 @@ class RoyalRoadCrawler(LegacyCrawler):
         if not found:
             return None
         return [f"Book {book}" for book in books], numbers
+
+    @staticmethod
+    def _volumes_from_arc(chapters):
+        """Start a volume when the arc name of a "Chapter N: <arc> (n)" title changes.
+
+        A chapter with no "(n)" suffix is an interlude and joins the volume before it.
+        """
+        titles = []
+        numbers = []
+        found = False
+        for c in chapters:
+            match = ARC_TITLE.match(c["title"].strip())
+            arc, suffix = match.group(1), match.group(2)
+            found = found or bool(suffix)
+            if not titles or (suffix and arc != titles[-1]):
+                titles.append(arc)
+            numbers.append(len(titles))
+        return (titles, numbers) if found else None
 
     def download_chapter_body(self, chapter):
         soup = self.get_soup(chapter["url"])
