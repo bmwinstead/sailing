@@ -192,7 +192,7 @@ sync_inprogress() {
 # Returns 2 when the library does not exist, 1 on another error.
 load_novels() {
   local name=$1 out=$2 library_id page count offset=0
-  library_id=$(api GET "/api/library/my?limit=100&query=$(jq -rn --arg q "$name" '$q | @uri')" |
+  library_id=$(api GET "/api/library/public?limit=100&query=$(jq -rn --arg q "$name" '$q | @uri')" |
     jq -er --arg n "$name" '[.items[] | select(.name == $n)] | first | .id') || return 2
   : >"$out"
   while :; do
@@ -225,7 +225,7 @@ for kind in complete inprogress; do
   case $? in
     0) log "library '$library' has $(wc -l <"$file") novels" ;;
     2)
-      log "WARNING: library '$library' not found for this user. Skipping it."
+      log "WARNING: library '$library' not found or not public. Skipping it."
       missing=$((missing + 1))
       ;;
     *)
