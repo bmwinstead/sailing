@@ -29,6 +29,10 @@ spec:
           appUrl: "https://id.${SECRET_DOMAIN}"
           timezone: America/New_York
           analyticsDisabled: true
+          userManagement:
+            # Mealie refuses a login unless the token has email_verified=true.
+            # An admin creates every user, so the emails are trusted.
+            emailsVerified: true
           encryptionKey:
             valueFrom:
               secretKeyRef:
