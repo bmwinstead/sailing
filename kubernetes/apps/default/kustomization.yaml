@@ -24,6 +24,7 @@ resources:
   - ./gluetun/ks.yaml
   - ./bookorbit/ks.yaml
   - ./donetick/ks.yaml
+  - ./mealie/ks.yaml
   - ./home-assistant/ks.yaml
   - ./seerr/ks.yaml
   - ./storage/ks.yaml
