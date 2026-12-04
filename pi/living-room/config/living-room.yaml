@@ -11,6 +11,10 @@ image:
   name: living-room
   boot_part_size: 256M
   root_part_size: 5G
+  # Reference boot and root by PARTUUID, as Raspberry Pi OS does. The default,
+  # by-slot, needs the bootloader to report the boot device and partition, and
+  # a Pi 4 with an old EEPROM drops to the initramfs shell without them.
+  devid_scheme: partuuid
 
 deploy:
   compression: none

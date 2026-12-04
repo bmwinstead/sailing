@@ -172,5 +172,6 @@ The build stops if the checksum is wrong.
 
 - The image is not bit-for-bit reproducible. The Debian and Raspberry Pi packages are the latest at build time.
 - The root partition is 5 GiB and does not grow at first boot.
+- The image finds boot and root by PARTUUID (`devid_scheme: partuuid`). The rpi-image-gen default, `by-slot`, failed on a Pi 4 with "/dev/disk/by-slot/system does not exist".
 - `ddcutil` is installed. The user can use `sudo` without a password, so touchkio can use `ddcutil` for display power and brightness when the monitor supports it. If sleep or wake misbehaves, run `sudo ddcutil capabilities` and check the monitor.
 - The cursor is hidden with a transparent cursor theme. A touch screen does not show a cursor, so this only matters if a mouse is connected.
