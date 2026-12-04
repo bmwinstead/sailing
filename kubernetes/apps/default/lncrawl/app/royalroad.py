@@ -9,6 +9,15 @@ from lncrawl.core import Chapter, LegacyCrawler, SearchResult, Volume
 logger = logging.getLogger(__name__)
 search_url = "https://www.royalroad.com/fictions/search?keyword=%s"
 
+# Royal Road fiction ID (the number after /fiction/) -> volume strategy. The default is "author".
+# "author": use the volumes of the author, or the table rows if the page has none.
+# "title_marker": a chapter title with "(Book N Starts Here)" starts book N.
+VOLUME_STRATEGIES = {
+    160377: "title_marker",  # The Gift of Loot: titles mark the books
+}
+UNGROUPED_TITLE = "Ungrouped chapters"
+BOOK_MARKER = re.compile(r"\(\s*book\s+(\d+)\s+starts?\s+here\s*\)", re.IGNORECASE)
+
 
 class RoyalRoadCrawler(LegacyCrawler):
     base_url = "https://www.royalroad.com/"
@@ -52,7 +61,7 @@ class RoyalRoadCrawler(LegacyCrawler):
         ]
         logger.info("Novel tags: %s", self.novel_tags)
 
-        if self._read_author_volumes(soup):
+        if self._read_volumes(soup):
             return
 
         for a in soup.select("#chapters .chapter-row td:first-child a[href]"):
@@ -81,45 +90,73 @@ class RoyalRoadCrawler(LegacyCrawler):
             return data if isinstance(data, list) else None
         return None
 
-    def _read_author_volumes(self, soup) -> bool:
+    def _read_volumes(self, soup) -> bool:
         """Fill volumes and chapters from the page script. Return False to use the table rows.
 
         The script lists every chapter, while the table can show only the first few.
         """
-        raw_volumes = self._script_array(soup, "volumes")
         raw_chapters = self._script_array(soup, "chapters")
-        if not raw_volumes or not raw_chapters:
+        if not raw_chapters:
             return False
 
+        fiction = re.search(r"/fiction/(\d+)", self.novel_url)
+        strategy = VOLUME_STRATEGIES.get(int(fiction.group(1)) if fiction else 0, "author")
         try:
-            ordered_volumes = sorted(raw_volumes, key=lambda v: v["order"])
-            volume_ids = {v["id"]: index for index, v in enumerate(ordered_volumes, 1)}
-            volumes = [
-                Volume(id=index, title=v.get("title") or "")
-                for index, v in enumerate(ordered_volumes, 1)
-            ]
-
-            chapters = []
-            volume = 1
-            for index, c in enumerate(sorted(raw_chapters, key=lambda c: c["order"]), 1):
-                # A chapter with no known volume joins the one before it (the first volume
-                # if it is the first chapter), so no chapter is lost.
-                volume = volume_ids.get(c.get("volumeId"), volume)
-                chapters.append(
-                    Chapter(
-                        id=index,
-                        volume=volume,
-                        title=c["title"].strip(),
-                        url=self.absolute_url(c["url"]),
-                    )
+            chapters = sorted(raw_chapters, key=lambda c: c["order"])
+            if strategy == "title_marker":
+                grouped = self._volumes_from_title_marker(chapters)
+            else:
+                grouped = self._volumes_from_author(self._script_array(soup, "volumes"), chapters)
+            if not grouped:
+                return False
+            titles, numbers = grouped
+            result = [
+                Chapter(
+                    id=index,
+                    volume=number,
+                    title=c["title"].strip(),
+                    url=self.absolute_url(c["url"]),
                 )
+                for index, (c, number) in enumerate(zip(chapters, numbers), 1)
+            ]
         except (AttributeError, KeyError, TypeError) as e:
             logger.warning("Cannot read the volumes from the page script: %r", e)
             return False
 
-        self.volumes.extend(volumes)
-        self.chapters.extend(chapters)
+        self.volumes.extend(Volume(id=index, title=t) for index, t in enumerate(titles, 1))
+        self.chapters.extend(result)
         return True
+
+    @staticmethod
+    def _volumes_from_author(raw_volumes, chapters):
+        """Use the volumes of the author. Chapters with no known volume go to a last volume."""
+        if not raw_volumes:
+            return None
+        ordered = sorted(raw_volumes, key=lambda v: v["order"])
+        volume_ids = {v["id"]: index for index, v in enumerate(ordered, 1)}
+        titles = [v.get("title") or "" for v in ordered]
+        numbers = [volume_ids.get(c.get("volumeId")) for c in chapters]
+        if None in numbers:
+            titles.append(UNGROUPED_TITLE)
+            numbers = [n or len(titles) for n in numbers]
+        return titles, numbers
+
+    @staticmethod
+    def _volumes_from_title_marker(chapters):
+        """Start book N at each chapter whose title says "(Book N Starts Here)"."""
+        books = {}  # book number -> volume number
+        numbers = []
+        book = 1
+        found = False
+        for c in chapters:
+            marker = BOOK_MARKER.search(c["title"])
+            if marker:
+                book = int(marker.group(1))
+                found = True
+            numbers.append(books.setdefault(book, len(books) + 1))
+        if not found:
+            return None
+        return [f"Book {book}" for book in books], numbers
 
     def download_chapter_body(self, chapter):
         soup = self.get_soup(chapter["url"])
