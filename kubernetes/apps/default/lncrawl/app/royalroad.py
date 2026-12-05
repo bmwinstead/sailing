@@ -27,6 +27,16 @@ VOLUME_STRATEGIES = {
 UNGROUPED_TITLE = "Ungrouped chapters"
 BOOK_MARKER = re.compile(r"\(\s*book\s+(\d+)\s+starts?\s+here\s*\)", re.IGNORECASE)
 ARC_TITLE = re.compile(r"^(?:Chapter\s+\d+\s*:\s*)?(.*?)\s*(\(\d+\))?$", re.DOTALL)
+TITLE_TAGS = re.compile(r"\[[^\]]*\]")
+TITLE_TRAILING_GROUP = re.compile(r"\s*\([^()]*\)$")
+
+
+def clean_title(title: str) -> str:
+    # Authors put tags in the title, and the title names the sync folders and files.
+    clean = " ".join(TITLE_TAGS.sub("", title).split())
+    while TITLE_TRAILING_GROUP.search(clean):
+        clean = TITLE_TRAILING_GROUP.sub("", clean)
+    return clean or title.strip()
 
 
 class RoyalRoadCrawler(LegacyCrawler):
@@ -48,7 +58,7 @@ class RoyalRoadCrawler(LegacyCrawler):
     def read_novel_info(self):
         soup = self.get_soup(self.novel_url)
 
-        self.novel_title = soup.select_one(".fic-header h1").text.strip()
+        self.novel_title = clean_title(soup.select_one(".fic-header h1").text)
         logger.info("Novel title: %s", self.novel_title)
 
         possible_cover = soup.select_one(".fic-header img.thumbnail[src]")
