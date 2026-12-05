@@ -70,10 +70,13 @@ spec:
                     name: paperless-oidc
                     key: client-secret
               PAPERLESS_SOCIALACCOUNT_PROVIDERS: >-
-                {"openid_connect": {"APPS": [{"provider_id": "pocket-id", "name": "Pocket ID",
+                {"openid_connect": {"SCOPE": ["openid", "profile", "email", "groups"], "APPS": [{"provider_id": "pocket-id", "name": "Pocket ID",
                 "client_id": "$(PAPERLESS_OIDC_CLIENT_ID)", "secret": "$(PAPERLESS_OIDC_CLIENT_SECRET)",
                 "settings": {"server_url": "https://id.${SECRET_DOMAIN}/.well-known/openid-configuration"}}]}}
               PAPERLESS_SOCIAL_AUTO_SIGNUP: "true"
+              # Put OIDC users in the Paperless groups that have the same names as their Pocket ID groups.
+              # The groups must exist in Paperless first. A claim cannot set the superuser flag.
+              PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS: "true"
               # PAPERLESS_DISABLE_REGULAR_LOGIN stays at its default (false). The local admin login is the recovery path if Pocket ID is down.
               PAPERLESS_ADMIN_USER: admin # the password is PAPERLESS_ADMIN_PASSWORD in paperless-secrets
             envFrom:
