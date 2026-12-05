@@ -1,0 +1,206 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: paperless
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: paperless
+  interval: 1h
+  values:
+    controllers:
+      paperless:
+        replicas: 1
+        strategy: Recreate # RWO volumes: stop the old pod before the new one mounts them
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/paperless-ngx/paperless-ngx
+              tag: 3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+            env:
+              TZ: America/New_York
+              PAPERLESS_TIME_ZONE: America/New_York
+              PAPERLESS_URL: https://paperless.${SECRET_DOMAIN}
+              PAPERLESS_OCR_LANGUAGE: eng
+              PAPERLESS_TIKA_ENABLED: "false"
+              PAPERLESS_CONSUMER_RECURSIVE: "true"
+              PAPERLESS_TASK_WORKERS: "1"
+              PAPERLESS_THREADS_PER_WORKER: "2"
+              PAPERLESS_REDIS: redis://paperless-redis:6379
+              # Envoy ends TLS. These make allauth build an https redirect URI for the OIDC callback.
+              PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
+              PAPERLESS_USE_X_FORWARD_HOST: "true"
+              PAPERLESS_DBENGINE: postgresql
+              PAPERLESS_DBHOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-db-app
+                    key: host
+              PAPERLESS_DBNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-db-app
+                    key: dbname
+              PAPERLESS_DBUSER:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-db-app
+                    key: user
+              PAPERLESS_DBPASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-db-app
+                    key: password
+              # OIDC through django-allauth. The client ID and secret come from the Secret that the Pocket ID operator writes.
+              # Kubernetes expands $(NAME) only for variables defined earlier in the list. Helm sorts env keys,
+              # so PAPERLESS_OIDC_* stays before PAPERLESS_SOCIALACCOUNT_PROVIDERS.
+              PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+              PAPERLESS_OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-oidc
+                    key: client-id
+              PAPERLESS_OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: paperless-oidc
+                    key: client-secret
+              PAPERLESS_SOCIALACCOUNT_PROVIDERS: >-
+                {"openid_connect": {"APPS": [{"provider_id": "pocket-id", "name": "Pocket ID",
+                "client_id": "$(PAPERLESS_OIDC_CLIENT_ID)", "secret": "$(PAPERLESS_OIDC_CLIENT_SECRET)",
+                "settings": {"server_url": "https://id.${SECRET_DOMAIN}/.well-known/openid-configuration"}}]}}
+              PAPERLESS_SOCIAL_AUTO_SIGNUP: "true"
+              # PAPERLESS_DISABLE_REGULAR_LOGIN stays at its default (false). The local admin login is the recovery path if Pocket ID is down.
+              PAPERLESS_ADMIN_USER: admin # the password is PAPERLESS_ADMIN_PASSWORD in paperless-secrets
+            envFrom:
+              - secretRef:
+                  name: paperless-secrets # PAPERLESS_SECRET_KEY and PAPERLESS_ADMIN_PASSWORD
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &port 8000
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: *port
+                  periodSeconds: 10
+                  failureThreshold: 60 # the first start runs database migrations
+            securityContext:
+              allowPrivilegeEscalation: false # the s6 init starts as root, then drops to the paperless user
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                memory: 2Gi
+      redis:
+        replicas: 1
+        containers:
+          redis:
+            image:
+              repository: docker.io/library/redis
+              tag: 8.12.1@sha256:0908d9af26bf9b985e984a40a5eb82eed229b07a3317eee6843832c3cc3a9619
+            args:
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: paperless
+        ports:
+          http:
+            port: *port
+      redis:
+        controller: redis
+        ports:
+          redis:
+            port: 6379
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Paperless
+          gethomepage.dev/description: Document manuals and archive
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: paperless-ngx
+          gethomepage.dev/href: "https://paperless.${SECRET_DOMAIN}"
+          gethomepage.dev/siteMonitor: "https://paperless.${SECRET_DOMAIN}"
+        hostnames:
+          - "paperless.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      data:
+        existingClaim: paperless-data-longhorn
+        advancedMounts:
+          paperless:
+            app:
+              - path: /usr/src/paperless/data
+      media:
+        existingClaim: paperless-media-longhorn
+        advancedMounts:
+          paperless:
+            app:
+              - path: /usr/src/paperless/media
+      consume:
+        type: emptyDir
+        advancedMounts:
+          paperless:
+            app:
+              - path: /usr/src/paperless/consume
+      redis-data:
+        type: emptyDir
+        advancedMounts:
+          redis:
+            redis:
+              - path: /data
