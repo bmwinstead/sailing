@@ -90,6 +90,9 @@ spec:
                   httpGet:
                     path: /
                     port: &port 8000
+                    httpHeaders:
+                      - name: Host # PAPERLESS_URL limits ALLOWED_HOSTS, so a pod-IP Host gets 400
+                        value: paperless.${SECRET_DOMAIN}
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
@@ -100,6 +103,9 @@ spec:
                   httpGet:
                     path: /
                     port: *port
+                    httpHeaders:
+                      - name: Host # PAPERLESS_URL limits ALLOWED_HOSTS, so a pod-IP Host gets 400
+                        value: paperless.${SECRET_DOMAIN}
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 5
@@ -110,6 +116,9 @@ spec:
                   httpGet:
                     path: /
                     port: *port
+                    httpHeaders:
+                      - name: Host # PAPERLESS_URL limits ALLOWED_HOSTS, so a pod-IP Host gets 400
+                        value: paperless.${SECRET_DOMAIN}
                   periodSeconds: 10
                   failureThreshold: 60 # the first start runs database migrations
             securityContext:
