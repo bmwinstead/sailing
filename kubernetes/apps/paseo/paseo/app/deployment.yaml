@@ -98,6 +98,10 @@ spec:
             - name: github-app
               mountPath: /home/paseo/.github-app
               readOnly: true
+            # Read-only Paperless API token for the paperless-manuals skill: ~/.config/paperless/token.
+            - name: paperless-token
+              mountPath: /home/paseo/.config/paperless
+              readOnly: true
             - name: docker-sock
               mountPath: /var/run/docker-sock
           resources:
@@ -142,6 +146,10 @@ spec:
         - name: github-app
           secret:
             secretName: paseo-github-app
+            optional: true
+        - name: paperless-token
+          secret:
+            secretName: paseo-paperless
             optional: true
         - name: docker-sock
           emptyDir: {}
