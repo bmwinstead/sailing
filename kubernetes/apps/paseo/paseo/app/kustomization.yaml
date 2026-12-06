@@ -7,4 +7,5 @@ resources:
   - ./secret-talosconfig.sops.yaml
   - ./secret-github-app.sops.yaml
   - ./secret-paseo.sops.yaml
+  - ./secret-paperless.sops.yaml
   - ./deployment.yaml
