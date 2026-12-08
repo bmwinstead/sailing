@@ -34,6 +34,15 @@ spec:
             envFrom:
               - secretRef:
                   name: gluetun # WIREGUARD_PRIVATE_KEY
+            # The pod network namespace outlives the container. An unclean exit leaves the WireGuard IP rule behind,
+            # and the next start fails with "adding IPv6 rule: file exists". Delete stale rules at start.
+            lifecycle:
+              postStart:
+                exec:
+                  command:
+                    - /bin/sh
+                    - -c
+                    - (ip rule del table 51820; ip -6 rule del table 51820) || true
             # The image HEALTHCHECK is "/gluetun-entrypoint healthcheck". It asks the built-in health server on 127.0.0.1:9999.
             probes:
               liveness:
