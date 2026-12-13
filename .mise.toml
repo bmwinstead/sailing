@@ -30,7 +30,7 @@ sd = "1.1.0"               # required:template
 sops = "3.13.3"
 talhelper = "3.1.17"
 talosctl = "1.14.8"
-yq = "4.54.3"
+yq = "4.55.1"
 zizmor = "1.33.1"
 yamlfmt = "latest"
 
