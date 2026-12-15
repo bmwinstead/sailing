@@ -1,0 +1,11 @@
+#!/bin/sh
+# Usage: paseo-screenshot <url|file> <out.png> [width=1280] [height=800]
+set -eu
+[ $# -ge 2 ] || { sed -n '2p' "$0" >&2; exit 2; }
+case $1 in *://*) url=$1 ;; *) url=file://$(realpath "$1") ;; esac
+out=$(realpath -m "$2")
+# --no-sandbox: the container has no user namespaces for uid 1000.
+# --disable-dev-shm-usage: use /tmp, since the pod's /dev/shm is only 64MB.
+chromium --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars \
+  --virtual-time-budget=5000 --window-size="${3:-1280},${4:-800}" --screenshot="$out" "$url" 2>/dev/null
+[ -s "$out" ] || { echo "paseo-screenshot: no output written" >&2; exit 1; }
