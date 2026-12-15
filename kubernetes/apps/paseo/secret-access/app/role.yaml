@@ -3,7 +3,8 @@
 # ../../paseo/app/rbac.yaml: lets the paseo devbox read only the
 # named Sonarr/Radarr/etc API keys in app-secrets (default ns), for
 # read-only API calls like checking download queues. Everything else about
-# that boundary (no other secrets, no write/exec) still holds.
+# that boundary (no other secrets, no write/exec) still holds. The only
+# write is the Flux reconcile patch in ../../paseo/app/rbac.yaml.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
