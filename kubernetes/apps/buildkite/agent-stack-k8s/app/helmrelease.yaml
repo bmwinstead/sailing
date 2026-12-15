@@ -13,6 +13,13 @@ spec:
   # HelmRelease installs cleanly but the controller won't pick up any builds
   # until the secret is created.
   interval: 1h
+  # Helm 4 (helm-controller 1.7.3) rejects the chart's values.schema.json
+  # because it has external $refs. See buildkite/agent-stack-k8s#895.
+  # Remove these keys when Buildkite publishes a chart with an inlined schema.
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   values:
     agentStackSecret: buildkite-agent-token
     config:
