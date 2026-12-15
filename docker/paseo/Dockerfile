@@ -17,6 +17,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       jq less openssh-client python3 vim-tiny \
     && rm -rf /var/lib/apt/lists/*
 
+# Headless Chromium for screenshots (Debian package: same on amd64 and arm64,
+# pulls in the ~20 shared libraries agents cannot install without root).
+# Playwright has no env var for the executable; Puppeteer reads the one below.
+# shortcut: no CJK font (fonts-noto-cjk is ~60MB), add one if pages need it.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      chromium fonts-liberation fonts-noto-color-emoji \
+    && rm -rf /var/lib/apt/lists/*
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium CHROME_BIN=/usr/bin/chromium
+COPY --chmod=755 paseo-screenshot /usr/local/bin/paseo-screenshot
+
 COPY --from=devbox /usr/local/bin/kubectl /usr/local/bin/talosctl /usr/local/bin/sops \
      /usr/local/bin/age /usr/local/bin/age-keygen /usr/local/bin/just /usr/local/bin/gh \
      /usr/local/bin/
