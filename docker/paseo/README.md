@@ -20,7 +20,7 @@ paseo-screenshot <url-or-file> <out.png> [width=1280] [height=800]
 
 ## Use Chromium directly
 
-The agents have no root and the pod has no user namespaces for them. Chromium
+The agents have no root, so Chromium finds no usable sandbox. Chromium
 must start with these flags:
 
 - `--headless` (no display).
