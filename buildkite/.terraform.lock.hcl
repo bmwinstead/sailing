@@ -2,22 +2,22 @@
 # Manual edits may be lost in future updates.
 
 provider "registry.opentofu.org/buildkite/buildkite" {
-  version     = "1.51.0"
-  constraints = "1.51.0"
+  version     = "1.54.0"
+  constraints = "1.54.0"
   hashes = [
-    "h1:P+Tz3vER+jC92Z9njOL0KHt3WLrfRbO7XwsCMfNdjOY=",
-    "h1:Z0bz2VGGvTa4GhoZnEUBNe8q5Zjpko1Nefdt0LRr/wA=",
-    "h1:cfTcYAtd7NTMfGr4RasuQh5RD1Bb+orn0CV/8HEEUjw=",
-    "h1:sd47bT34NA8IVNwi25Ay0BEN4tUfAW5U2nFHe7jkrG0=",
-    "h1:vbWzIS2r/68aVnkgrUjve6l8Kji2k3AuPelTHFhNRB4=",
-    "h1:vxpriGsb1qMWcIMmGQhgnTEetcP+x7sg9t+1gYpPVhA=",
-    "zh:0783d2bb183c1891d0088c9baa78d407e57015797054f7e0d733fc42e5420adb",
-    "zh:2d53173cada89f851e0a7d322c394568eb200162a11dfd0a02cd41818cfc0ab0",
-    "zh:3a6c7c3ed4cfee576f9028f9d152c8b9fd4aeb830659442a238c861d0996767e",
+    "h1:+vcs/hFY0F0KkDSRBUqIZbwn6B3+85ddo5K2pvex1pI=",
+    "h1:GJX4fgbyZTDjjUC25Kc4hBXmPByBpUQliS3hW7hmmEU=",
+    "h1:UEM8ic2E6T2M8Kp4TfhD7Z3z8kOeMbUPQInaKJj9WWM=",
+    "h1:dtPtK2adHqKYAK3+XnAwU0ZEVKw4dSF7+qjNmTK2tJM=",
+    "h1:tOCOAijRO8Ou3I51KHjqTaL980d9+Tr6bM3Uef7cEbI=",
+    "h1:zc5SxygbplwocBMVkgG3b9N7r4Bofngf/0ltmE07bLQ=",
+    "zh:03821c83a4002ff239f939ed9560e939f4e06100ef768a9a0806cfaf23e99b23",
     "zh:541d4532c875b2ee7ecb98da9a1461e76788893b623b0adf7c634d9fff7770e3",
-    "zh:60fb457e6d014a951cc848a69af71d894584e2428d9bcb66ecaa0ec13ab4ac24",
-    "zh:97841870959adbe1d5dfaf9b9bb630c70a37409d828d2b8b2a4f4b0818880332",
-    "zh:f7f9431db505a081bdb7dec2a70d611b5393731f5b042a1e68a7c9590740f8cf",
+    "zh:756ba523ed0c96b356cc0a23b36c070c915d4d2c54b73ecc3d27f4442cd10ed8",
+    "zh:7e82986b77e3420a49d6cf7503cf91433c245b12411be4904d53549fa454ff6e",
+    "zh:9567a7678f8f412cf09c556c3ecf876070d4f5678cff718c33088abbcc072cef",
+    "zh:97fa918ac7544e9d750464fdee807ca13b882ce4dddf24e57b0e553923617c42",
+    "zh:a2ca56f840ec1bf55fc185ce06bd7178fedac33f17505c8bba373b9610ce9b0a",
   ]
 }
 
