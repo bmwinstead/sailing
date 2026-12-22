@@ -4,10 +4,12 @@
 # this image copies the binaries out of it rather than repeating the downloads.
 # ponytail: rebuild this image when docker/claude-code changes (no cross-image
 # trigger yet); add one if the two drift.
-ARG PASEO_TAG=latest
 FROM ghcr.io/bmwinstead/claude-code-devbox:latest AS devbox
 
-FROM ghcr.io/getpaseo/paseo:${PASEO_TAG}
+# Pinned by tag and digest so a rebuild cannot move the Paseo version (upstream
+# `latest` moves on every release). Renovate proposes updates. The digest covers
+# amd64 and arm64.
+FROM ghcr.io/getpaseo/paseo:0.22.3@sha256:d84ac3ec2b2921bba59cc0ac73e868f937d9b8a7cd4e34ec8c953662740bc327
 
 # Stay root: the Paseo entrypoint uses root for first-run volume setup, then
 # drops the daemon and agents to the `paseo` user (uid/gid 1000).
