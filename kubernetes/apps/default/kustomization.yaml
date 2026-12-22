@@ -28,7 +28,7 @@ resources:
   - ./home-assistant/ks.yaml
   - ./seerr/ks.yaml
   - ./storage/ks.yaml
-  - ./recyclarr/ks.yaml
+  - ./profilarr/ks.yaml
   - ./stalwart/ks.yaml
   - ./stalwart/config/ks.yaml
   - ./mosquitto/ks.yaml
