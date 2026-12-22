@@ -73,4 +73,5 @@ RUN npm install -g @anthropic-ai/claude-code && npm cache clean --force
 # Wrap Paseo's entrypoint (tini -> paseo-docker-entrypoint) with the in-cluster
 # kubeconfig + GitHub App wiring from the old claude-code devbox.
 COPY --chmod=755 devbox-init.sh /usr/local/bin/devbox-init.sh
+COPY --chmod=755 mcp-config.sh /usr/local/bin/paseo-mcp-config.sh
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/devbox-init.sh"]

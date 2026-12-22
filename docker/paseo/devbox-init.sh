@@ -39,4 +39,8 @@ if [ -f "$GH_APP_KEY_SRC" ] && [ -n "${GH_APP_ID:-}" ] && [ -n "${GH_APP_PRIVATE
   git config --global user.email "${GH_APP_BOT_EMAIL:-331837616+atmophytes[bot]@users.noreply.github.com}"
 fi
 
+# Set the Paseo MCP Server (OAuth for outside clients) in ~/.paseo/config.json.
+# A failure here must not stop the pod, so it only logs.
+/usr/local/bin/paseo-mcp-config.sh || echo "[paseo] WARNING: paseo-mcp-config.sh failed." >&2
+
 exec /usr/local/bin/paseo-docker-entrypoint "$@"
