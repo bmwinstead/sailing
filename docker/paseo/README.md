@@ -3,6 +3,35 @@
 This image runs the Paseo daemon and the agents. CI builds it from `Dockerfile`
 when `docker/paseo/**` changes on `main`.
 
+## Paseo version
+
+The `Dockerfile` pins the Paseo base image by tag and digest. A rebuild does not
+change the Paseo version. Renovate opens a pull request for each new version.
+
+The new image runs only after the pod restarts. Merging a change here does not
+restart the pod.
+
+## MCP Server (OAuth for outside clients)
+
+Paseo 0.22 can serve its tools to outside MCP clients at `/mcp`. At each start,
+`mcp-config.sh` sets these keys in `~/.paseo/config.json` and keeps all others:
+
+| Key | Value |
+| --- | --- |
+| `daemon.mcpServer.enabled` | `true` |
+| `daemon.mcpServer.publicUrl` | `https://` plus the first host in `PASEO_HOSTNAMES` |
+| `daemon.mcpServer.auth.oauth` | `true` |
+| `daemon.mcpServer.auth.bearerTokens` | `true` |
+
+- Git is the source of truth for these four keys. A change in the Paseo app to
+  one of them is lost at the next restart. Other keys, such as `tunnelProviderId`,
+  stay as they are.
+- The daemon password does not work on `/mcp` or `/mcp/agents`. Make a token in
+  the Paseo app (Settings, MCP Server) and send it as `Authorization: Bearer <token>`.
+- Paseo 0.21 refuses to start when `daemon.mcpServer` is in `config.json`. With a
+  0.21 base image, `mcp-config.sh` takes the key out. To roll back, pin the 0.21
+  tag and digest in the `Dockerfile`, then restart the pod.
+
 ## Take a screenshot
 
 Headless Chromium is in the image (Debian `chromium`). Run one command:
