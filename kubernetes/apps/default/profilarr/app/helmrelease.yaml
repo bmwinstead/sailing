@@ -1,0 +1,102 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: profilarr
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: profilarr
+  interval: 1h
+  values:
+    controllers:
+      profilarr:
+        replicas: 1
+        strategy: Recreate # RWO volume: stop the old pod before the new one mounts it
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/dictionarry-hub/profilarr
+              tag: 2.3.1@sha256:352e42dec74ecfd68d13bb198fbc6d9346e3a8c55003026e1814e59319a2176d
+            env:
+              TZ: America/New_York # Profilarr runs its scheduled jobs in this timezone
+              PUID: "1000"
+              PGID: "1000"
+              ORIGIN: https://profilarr.${SECRET_DOMAIN} # Profilarr builds the OIDC redirect URI from this
+              # AUTH stays at its default (on). The local login is the recovery path if Pocket ID is down.
+              OIDC_DISCOVERY_URL: https://id.${SECRET_DOMAIN}/.well-known/openid-configuration
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: profilarr-oidc
+                    key: client-id
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: profilarr-oidc
+                    key: client-secret
+            probes:
+              # The README documents no health path, so probe the TCP port.
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 6868
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                <<: *probe
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                <<: *probe
+                spec:
+                  tcpSocket:
+                    port: *port
+                  failureThreshold: 30
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Profilarr
+          gethomepage.dev/description: Quality profiles for Sonarr and Radarr
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: profilarr
+          gethomepage.dev/href: "https://profilarr.${SECRET_DOMAIN}"
+          gethomepage.dev/siteMonitor: "http://profilarr.default.svc.cluster.local:6868"
+        hostnames:
+          - "profilarr.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      config:
+        existingClaim: profilarr-longhorn
+        globalMounts:
+          - path: /config
