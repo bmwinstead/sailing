@@ -23,7 +23,7 @@ metadata:
 spec:
   modelRef: qwen3-14b
   runtime: vllm
-  image: vllm/vllm-openai:v0.34.0
+  image: vllm/vllm-openai:v0.35.0
   skipModelInit: true
   # Parked, like Gemma. Only one of the two models fits on the single GPU at a time.
   replicas: 0
