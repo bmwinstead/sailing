@@ -9,4 +9,4 @@ resources:
   - ./oidcclient.yaml
   - ./pvc.yaml
   - ./scheduledbackup.yaml
-  # - ./secret.sops.yaml # The owner adds this file, then enables this line. It holds SECRET and the optional TMDB_API.
+  - ./secret.sops.yaml
