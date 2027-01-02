@@ -1,0 +1,100 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: muxarr
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: muxarr
+  interval: 1h
+  values:
+    controllers:
+      muxarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/kirovair/muxarr
+              tag: 0.9.25@sha256:db810e1cbcd6a00783025ac091db05bed6042af7f6a72dd536677eaccfdddcaf
+            env:
+              ASPNETCORE_HTTP_PORTS: "8183"
+              TZ: America/New_York
+              UMASK: "002"
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8183
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 100m
+              limits:
+                memory: 2Gi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        ports:
+          http:
+            port: 8183
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Muxarr
+          gethomepage.dev/description: Media track cleanup
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: muxarr
+          gethomepage.dev/href: "https://muxarr.${SECRET_DOMAIN}"
+          gethomepage.dev/siteMonitor: "http://muxarr.default.svc.cluster.local:8183"
+        hostnames:
+          - "muxarr.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 8183
+    persistence:
+      config:
+        existingClaim: muxarr
+      tv:
+        existingClaim: media-tv
+        globalMounts:
+          - path: /tv
+      movies:
+        existingClaim: media-movies
+        globalMounts:
+          - path: /movies
+      tmp:
+        type: emptyDir
