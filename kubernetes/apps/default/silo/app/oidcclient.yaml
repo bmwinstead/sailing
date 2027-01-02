@@ -6,10 +6,11 @@ metadata:
   name: silo
 spec:
   # The silo-plugin-auth-oidc plugin uses <public URL>/api/v2/auth/oauth/<installation id>/callback.
-  # Silo assigns the installation id when an admin installs the plugin. Add that URL after the install.
+  # Silo assigns the installation id when an admin installs the plugin. This install has id 5.
   # The first URL is the stable callback. It works only for a binding with callback_mode "stable".
   callbackUrls:
     - https://silo.${SECRET_DOMAIN}/api/v2/auth/oauth/callback
+    - https://silo.${SECRET_DOMAIN}/api/v2/auth/oauth/5/callback
   allowedUserGroups:
     - name: admins
       namespace: auth
