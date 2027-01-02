@@ -1,0 +1,244 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: floppy
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: floppy
+  interval: 1h
+  values:
+    controllers:
+      floppy:
+        # The data PVC is ReadWriteOnce. Stop the old pod before the new one starts.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # A running Celery task gets up to 60 seconds to finish and the web server 30 seconds. Upstream sets 150.
+          terminationGracePeriodSeconds: 150
+        containers:
+          app:
+            image:
+              repository: ghcr.io/dannyvfilms/floppy
+              tag: 26.12.24@sha256:15aea9e0c14d457696d5a45a7b1bf4255d34b98e06a868fdbe28cf4c4df0995e
+            env:
+              TZ: America/New_York
+              REDIS_URL: redis://floppy-redis:6379
+              # Floppy does not read DATABASE_URL. CNPG creates this Secret. It has these keys.
+              DB_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-db-app
+                    key: host
+              DB_PORT:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-db-app
+                    key: port
+              DB_NAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-db-app
+                    key: dbname
+              DB_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-db-app
+                    key: user
+              DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-db-app
+                    key: password
+              # The owner creates floppy-secret with SOPS. SECRET is required, so the pod fails to start without it. See the pull request.
+              SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-secret
+                    key: SECRET
+              # Reverse proxy. Envoy terminates TLS and sets X-Forwarded-Proto.
+              URLS: https://floppy.${SECRET_DOMAIN}
+              USE_X_FORWARDED_PROTO: "True"
+              SESSION_COOKIE_SECURE: "True"
+              CSRF_COOKIE_SECURE: "True"
+              ADMIN_ENABLED: "False"
+              DEMO_ACCOUNT_ENABLED: "False"
+              DEBUG: "False"
+              # Keep True until everyone has signed in once with Pocket ID. Then set it to False.
+              REGISTRATION: "True"
+              # OIDC through django-allauth. The client ID and secret come from the Secret that the Pocket ID operator writes.
+              # Kubernetes expands $(NAME) only for variables defined earlier in the list. Helm sorts env keys,
+              # so FLOPPY_OIDC_* stays before SOCIALACCOUNT_PROVIDERS. The last part of the callback URL is the provider_id.
+              SOCIAL_PROVIDERS: allauth.socialaccount.providers.openid_connect
+              FLOPPY_OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-oidc
+                    key: client-id
+              FLOPPY_OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: floppy-oidc
+                    key: client-secret
+              SOCIALACCOUNT_PROVIDERS: >-
+                {"openid_connect": {"OAUTH_PKCE_ENABLED": true, "APPS": [{"provider_id": "pocketid", "name": "Pocket ID",
+                "client_id": "$(FLOPPY_OIDC_CLIENT_ID)", "secret": "$(FLOPPY_OIDC_CLIENT_SECRET)",
+                "settings": {"server_url": "https://id.${SECRET_DOMAIN}/.well-known/openid-configuration"}}]}}
+            # Optional keys such as TMDB_API come in here. The app-template schema does not allow optional in secretKeyRef.
+            # Without TMDB_API Floppy uses its shared default TMDB key.
+            envFrom:
+              - secretRef:
+                  name: floppy-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health/
+                    port: &port 8000
+                    # Django accepts only the URLS host, localhost and 127.0.0.1. The kubelet sends the pod IP.
+                    httpHeaders:
+                      - name: Host
+                        value: localhost
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+              readiness:
+                <<: *probe
+                spec:
+                  httpGet:
+                    path: /health/
+                    port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: localhost
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+              startup:
+                <<: *probe
+                spec:
+                  httpGet:
+                    path: /health/
+                    port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: localhost
+                  # Migrations run before the web server starts. Upstream allows 300 seconds for a cold start.
+                  failureThreshold: 60
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                # Floppy reads this limit and picks its process count (upstream tier "standard" starts at 3 GB).
+                memory: 3Gi
+      redis:
+        replicas: 1
+        strategy: Recreate
+        containers:
+          redis:
+            image:
+              repository: docker.io/library/redis
+              tag: 8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
+            # Same flags as upstream docker-compose.postgres.yml. The append-only file keeps queued Celery tasks across a restart.
+            args:
+              - --appendonly
+              - "yes"
+              - --save
+              - ""
+              - --maxmemory
+              - 256mb
+              - --maxmemory-policy
+              - volatile-lru
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                # maxmemory is 256mb. The rest is for the append-only file rewrite.
+                memory: 512Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: floppy
+        ports:
+          http:
+            port: *port
+      redis:
+        controller: redis
+        ports:
+          redis:
+            port: 6379
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Floppy
+          gethomepage.dev/description: Media tracker
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: https://raw.githubusercontent.com/dannyvfilms/Floppy/v26.12.24/src/static/img/floppy-icon.png
+          gethomepage.dev/href: "https://floppy.${SECRET_DOMAIN}"
+          gethomepage.dev/siteMonitor: "https://floppy.${SECRET_DOMAIN}"
+        hostnames:
+          - "floppy.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      data:
+        existingClaim: floppy-data-longhorn
+        advancedMounts:
+          floppy:
+            app:
+              - path: /floppy/db
+      backups:
+        existingClaim: floppy-backups-longhorn
+        advancedMounts:
+          floppy:
+            app:
+              - path: /floppy/backups
+      # Nginx sockets, runtime config and temporary files.
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          floppy:
+            app:
+              - path: /tmp
+      redis-data:
+        existingClaim: floppy-redis-longhorn
+        advancedMounts:
+          redis:
+            redis:
+              - path: /data

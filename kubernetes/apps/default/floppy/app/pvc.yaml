@@ -1,0 +1,42 @@
+---
+# /floppy/db holds logs and restart history. The database itself is in PostgreSQL.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: floppy-data-longhorn
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: longhorn
+---
+# /floppy/backups holds the scheduled CSV exports. Two volumes, because kubelet creates a missing subPath directory as root.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: floppy-backups-longhorn
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn
+---
+# Redis keeps the Celery queues here. The queues have no TTL, so a restart without this volume drops queued tasks.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: floppy-redis-longhorn
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn
