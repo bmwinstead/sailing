@@ -10,3 +10,4 @@ resources:
   - ./ocirepository.yaml
   - ./oidcclient.yaml
   - ./scheduledbackup.yaml
+  - ./secret.sops.yaml
