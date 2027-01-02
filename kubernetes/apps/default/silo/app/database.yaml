@@ -1,0 +1,19 @@
+---
+# Silo migrations run CREATE EXTENSION IF NOT EXISTS for these four (migrations/sql in silo-server).
+# The app user is not a superuser, and pg_stat_statements needs one. This resource creates them first, so the migrations find them in place.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: silo-db
+spec:
+  name: silo
+  owner: silo
+  cluster:
+    name: silo-db
+  extensions:
+    - name: pg_trgm
+    - name: citext
+    - name: pg_stat_statements
+    - name: vector
+      # Must match the pgvector version in the extension image of the Cluster.
+      version: "0.8.7"

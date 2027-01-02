@@ -1,0 +1,230 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: silo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: silo
+  interval: 1h
+  values:
+    controllers:
+      silo:
+        # The data PVC is ReadWriteOnce. Stop the old pod before the new one starts.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Silo fails readiness on stop, then finishes requests. The default of 30 seconds can cut this short.
+          terminationGracePeriodSeconds: 120
+        containers:
+          app:
+            image:
+              repository: ghcr.io/silo-server/silo-server
+              tag: 0.24.3@sha256:965b4e0486d0abc92c54b269ea08b80ab8e76482b7c05e3fb0ff0b4478774fc5
+            # The image entrypoint is /init, which needs root and starts a bundled PostgreSQL.
+            # "silo" runs only the server, as the pod user. See "Run Silo without root" in the Silo docs.
+            command:
+              - silo
+            env:
+              TZ: America/New_York
+              MODE: integrated
+              PORT: &port 8080
+              JF_PORT: &jfport 8096
+              ABS_PORT: "13378"
+              SILO_PLUGIN_CACHE_DIR: /var/lib/silo/plugins
+              # The OIDC plugin needs a public URL to build the callback URL.
+              SILO_PUBLIC_URL: https://silo.${SECRET_DOMAIN}
+              SILO_JELLYFIN_PUBLIC_URL: https://silo-jellyfin.${SECRET_DOMAIN}
+              REDIS_URL: redis://silo-redis:6379
+              # CNPG creates this Secret. The key "uri" holds the full connection string.
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-db-app
+                    key: uri
+            # The owner creates this Secret with SOPS. It holds SECRET_KEY. See the pull request.
+            envFrom:
+              - secretRef:
+                  name: silo-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                <<: *probe
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                <<: *probe
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  # Database migrations run before the listener starts. An upgrade can take many minutes.
+                  failureThreshold: 120
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              # NET_ADMIN only turns on BBR and a larger TCP send buffer. A non-root process cannot use it anyway.
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                # Same as Jellyfin. Software transcodes need room.
+                memory: 16Gi
+      redis:
+        replicas: 1
+        containers:
+          redis:
+            image:
+              repository: docker.io/library/redis
+              tag: 8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
+            args:
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: silo
+        ports:
+          http:
+            port: *port
+          jellyfin:
+            port: *jfport
+      redis:
+        controller: redis
+        ports:
+          redis:
+            port: 6379
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Silo
+          gethomepage.dev/description: Media server
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: https://raw.githubusercontent.com/Silo-Server/silo-server/main/web/public/silo-mark.svg
+          gethomepage.dev/href: "https://silo.${SECRET_DOMAIN}"
+          gethomepage.dev/siteMonitor: "https://silo.${SECRET_DOMAIN}"
+        hostnames:
+          - "silo.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+      # Jellyfin and Emby clients use this listener. It has its own port.
+      jellyfin:
+        hostnames:
+          - "silo-jellyfin.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *jfport
+    persistence:
+      # Plugins, artwork, the Jellyfin web client (compat) and Silo backups. /var/lib/silo is a dangling link in the image. The mount replaces it.
+      data:
+        existingClaim: silo-longhorn
+        advancedMounts:
+          silo:
+            app:
+              - path: /var/lib/silo
+      transcode:
+        type: custom
+        volumeSpec:
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - "ReadWriteOnce"
+                storageClassName: longhorn
+                resources:
+                  requests:
+                    storage: 50Gi
+        advancedMounts:
+          silo:
+            app:
+              - path: /tmp/silo-transcode
+      # Prepared downloads. Silo keeps them beside the transcode directory. They do not need to survive a restart.
+      download-artifacts:
+        type: emptyDir
+        advancedMounts:
+          silo:
+            app:
+              - path: /tmp/silo-download-artifacts
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          silo:
+            app:
+              - path: /tmp
+      tv:
+        existingClaim: media-tv
+        advancedMounts:
+          silo:
+            app:
+              - path: /mnt/media/tv
+                readOnly: true
+      movies:
+        existingClaim: media-movies
+        advancedMounts:
+          silo:
+            app:
+              - path: /mnt/media/movies
+                readOnly: true
+      redis-data:
+        type: emptyDir
+        advancedMounts:
+          redis:
+            redis:
+              - path: /data

@@ -1,0 +1,12 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./cluster.yaml
+  - ./config-pvc.yaml
+  - ./database.yaml
+  - ./helmrelease.yaml
+  - ./objectstore.yaml
+  - ./ocirepository.yaml
+  - ./oidcclient.yaml
+  - ./scheduledbackup.yaml

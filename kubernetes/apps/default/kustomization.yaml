@@ -41,3 +41,4 @@ resources:
   - ./wyoming-kokoro/ks.yaml
   - ./wyoming-piper/ks.yaml
   - ./paperless/ks.yaml
+  - ./silo/ks.yaml

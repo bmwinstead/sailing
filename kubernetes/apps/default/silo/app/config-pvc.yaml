@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: silo-longhorn
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Holds plugins, local artwork, the Jellyfin web client and Silo's own backups.
+      storage: 20Gi
+  storageClassName: longhorn

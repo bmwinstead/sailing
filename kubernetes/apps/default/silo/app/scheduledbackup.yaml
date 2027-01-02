@@ -1,0 +1,14 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: silo-db
+spec:
+  schedule: "0 0 3 * * *" # seconds field first
+  immediate: true
+  backupOwnerReference: self
+  method: plugin
+  cluster:
+    name: silo-db
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
